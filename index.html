@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f1">
+  <title>MRS Lane Finder</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <button id="data-source-toggle" class="data-source-toggle" type="button" aria-label="Hide data sources" aria-controls="data-source-rail" aria-expanded="true" title="Hide data sources">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="1"/><path d="M8 3v14"/></svg>
+      </button>
+      <div class="source-sheet-tabs" role="tablist" aria-label="Rate source sheets">
+        <button class="source-sheet-tab is-active" id="source-tnt" type="button" role="tab" aria-selected="true" data-source="TNT">TNT/FedEx</button>
+        <button class="source-sheet-tab" id="source-dhl" type="button" role="tab" aria-selected="false" data-source="DHL">DHL Express</button>
+        <button class="source-sheet-tab" id="source-dsv" type="button" role="tab" aria-selected="false" data-source="DSV">DSV ROAD</button>
+        <button class="source-sheet-tab" id="source-maersk-air" type="button" role="tab" aria-selected="false" data-source="MAERSK_AIR">Maersk AIR</button>
+        <button class="source-sheet-tab" id="source-maersk-ocean" type="button" role="tab" aria-selected="false" data-source="MAERSK_OCEAN">Maersk Sea</button>
+      </div>
+      <button id="refresh-button" class="refresh-button" type="button" aria-label="Refresh all carrier results" title="Clear all carrier results and reset the search"><span aria-hidden="true">↻</span></button>
+    </div>
+    <div class="center-brands" role="img" aria-label="Vestas with rotating wind turbine">
+      <span class="vestas-lockup">
+        <span class="turbine-mark" aria-hidden="true">
+          <span class="turbine-tower"></span>
+          <span class="turbine-rotor">
+            <i class="turbine-blade blade-up"></i>
+            <i class="turbine-blade blade-right"></i>
+            <i class="turbine-blade blade-left"></i>
+            <i class="turbine-hub"></i>
+          </span>
+        </span>
+        <span class="vestas-wordmark">VESTAS</span>
+      </span>
+    </div>
+    <div class="topbar-meta">
+      <button id="zone-finder-toggle" class="zone-finder-toggle" type="button" aria-expanded="false" aria-controls="zone-finder-panel">Zone Finder</button>
+      <div class="currency-menu-wrap">
+        <button id="currency-toggle" class="currency-toggle" type="button" aria-expanded="false" aria-controls="currency-panel">Currency Calc</button>
+        <section id="currency-panel" class="currency-panel" aria-label="Currency Calc" hidden>
+          <header class="currency-panel-heading">
+            <div>
+              <span class="eyebrow">DAILY REFERENCE RATES</span>
+              <h2>Currency Calc</h2>
+            </div>
+            <button id="currency-close" class="currency-close" type="button" aria-label="Close Currency Calc">×</button>
+          </header>
+          <div class="currency-fields">
+            <div class="currency-amount-row">
+              <label class="currency-amount-field" for="currency-amount">Amount for all pairs
+                <input id="currency-amount" type="number" min="0" step="any" value="1" inputmode="decimal">
+              </label>
+              <div class="currency-save-control">
+                <button id="currency-save" type="button">Save</button>
+                <p id="currency-rate-status" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="currency-pairs">
+              <div class="currency-pair">
+                <div class="currency-pair-controls">
+                  <span class="currency-pair-number" aria-hidden="true">01</span>
+                  <label for="currency-from-1">From<input id="currency-from-1" type="text" list="currency-options" value="USD" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                  <span class="currency-pair-arrow" aria-hidden="true">→</span>
+                  <label for="currency-to-1">To<input id="currency-to-1" type="text" list="currency-options" value="INR" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                </div>
+                <div class="currency-output">
+                  <strong id="currency-result-1">Loading exchange rates…</strong>
+                  <p id="currency-equivalent-1">1 USD → INR</p>
+                </div>
+              </div>
+              <div class="currency-pair">
+                <div class="currency-pair-controls">
+                  <span class="currency-pair-number" aria-hidden="true">02</span>
+                  <label for="currency-from-2">From<input id="currency-from-2" type="text" list="currency-options" value="USD" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                  <span class="currency-pair-arrow" aria-hidden="true">→</span>
+                  <label for="currency-to-2">To<input id="currency-to-2" type="text" list="currency-options" value="JPY" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                </div>
+                <div class="currency-output">
+                  <strong id="currency-result-2">Loading exchange rates…</strong>
+                  <p id="currency-equivalent-2">1 USD → JPY</p>
+                </div>
+              </div>
+              <div class="currency-pair">
+                <div class="currency-pair-controls">
+                  <span class="currency-pair-number" aria-hidden="true">03</span>
+                  <label for="currency-from-3">From<input id="currency-from-3" type="text" list="currency-options" value="USD" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                  <span class="currency-pair-arrow" aria-hidden="true">→</span>
+                  <label for="currency-to-3">To<input id="currency-to-3" type="text" list="currency-options" value="INR" maxlength="3" autocomplete="off" spellcheck="false"></label>
+                </div>
+                <div class="currency-output">
+                  <strong id="currency-result-3">Loading exchange rates…</strong>
+                  <p id="currency-equivalent-3">1 USD → INR</p>
+                </div>
+              </div>
+            </div>
+            <datalist id="currency-options"></datalist>
+          </div>
+          <div class="currency-panel-footer">
+            <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" aria-label="Exchange rates provided by ExchangeRate-API">ExchangeRate-API</a>
+          </div>
+        </section>
+      </div>
+      <button id="compare-button" class="compare-button" type="button" aria-pressed="false" disabled>Compare</button>
+      <div class="theme-menu-wrap">
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-expanded="false" aria-controls="theme-panel">Theme</button>
+        <section id="theme-panel" class="theme-panel" aria-label="Display theme" hidden>
+          <h2 class="theme-panel-title">Appearance</h2>
+          <div class="theme-options" role="group" aria-label="Choose a display theme">
+            <button class="theme-option" type="button" data-theme-option="light" aria-pressed="true">Light</button>
+            <button class="theme-option" type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
+            <button class="theme-option" type="button" data-theme-option="ocean" aria-pressed="false">Ocean</button>
+            <button class="theme-option" type="button" data-theme-option="forest" aria-pressed="false">Forest</button>
+            <button class="theme-option" type="button" data-theme-option="lavender" aria-pressed="false">Lavender</button>
+            <button class="theme-option" type="button" data-theme-option="graystyle" aria-pressed="false">Graystyle</button>
+            <button class="theme-option" type="button" data-theme-option="eye-safe" aria-pressed="false">Eye-safe</button>
+          </div>
+          <button id="theme-save" class="theme-save" type="button">Save appearance</button>
+          <p id="theme-status" class="theme-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <div class="report-menu-wrap">
+        <button id="report-menu-button" class="report-menu-button" type="button" aria-label="Open issue report" aria-expanded="false" aria-controls="issue-report-form" title="Report an issue">
+          Report
+        </button>
+        <form id="issue-report-form" class="issue-report" data-recipient="grptransportshipment@vestas.com" aria-label="Report an issue" hidden>
+          <label for="report-issue">Issue</label>
+          <textarea id="report-issue" name="issue" maxlength="500" placeholder="Write your issues here" required></textarea>
+          <p class="report-recipient">To <strong>grptransportshipment@vestas.com</strong></p>
+          <button id="report-send" type="submit" title="Send report to the fixed Vestas group address">Send report</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <section id="zone-finder-panel" class="zone-finder-panel" aria-labelledby="zone-finder-title" hidden>
+    <div class="zone-finder-panel-heading">
+      <div>
+        <h2 id="zone-finder-title">Zone Finder</h2>
+      </div>
+      <button id="zone-finder-close" class="zone-finder-close" type="button" aria-label="Close Zone Finder">×</button>
+    </div>
+    <div class="zone-finder-fields">
+      <section class="zone-finder-card" aria-labelledby="zone-finder-from-title">
+        <header class="zone-finder-card-heading">
+          <h3 id="zone-finder-from-title">From</h3>
+          <button id="zone-finder-from-reset" class="zone-finder-reset" type="button" aria-label="Refresh From Zone Finder" title="Clear From country, postal code, and result">↻</button>
+        </header>
+        <div class="zone-finder-card-inputs">
+          <label for="zone-finder-from-country">Country code
+            <input id="zone-finder-from-country" type="text" list="zone-finder-country-options" maxlength="2" autocomplete="off" spellcheck="false">
+          </label>
+          <label for="zone-finder-from-postal">ZIP / PIN code
+            <input id="zone-finder-from-postal" type="text" maxlength="64" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div id="zone-finder-from-status" class="zone-finder-status" role="status" aria-live="polite"></div>
+        <div id="zone-finder-from-results" class="zone-finder-results" aria-live="polite"></div>
+      </section>
+      <button id="zone-finder-swap" class="zone-finder-swap" type="button" aria-label="Swap From and To postal searches" title="Swap From and To postal searches">⇄</button>
+      <section class="zone-finder-card" aria-labelledby="zone-finder-to-title">
+        <header class="zone-finder-card-heading">
+          <h3 id="zone-finder-to-title">To</h3>
+          <button id="zone-finder-to-reset" class="zone-finder-reset" type="button" aria-label="Refresh To Zone Finder" title="Clear To country, postal code, and result">↻</button>
+        </header>
+        <div class="zone-finder-card-inputs">
+          <label for="zone-finder-to-country">Country code
+            <input id="zone-finder-to-country" type="text" list="zone-finder-country-options" maxlength="2" autocomplete="off" spellcheck="false">
+          </label>
+          <label for="zone-finder-to-postal">ZIP / PIN code
+            <input id="zone-finder-to-postal" type="text" maxlength="64" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div id="zone-finder-to-status" class="zone-finder-status" role="status" aria-live="polite"></div>
+        <div id="zone-finder-to-results" class="zone-finder-results" aria-live="polite"></div>
+      </section>
+      <datalist id="zone-finder-country-options"></datalist>
+    </div>
+    <div id="zone-finder-status" class="zone-finder-reference-status" role="status" aria-live="polite"></div>
+  </section>
+
+  <div id="workspace" class="workspace">
+    <aside id="data-source-rail" class="rail" aria-label="Monthly lane files">
+      <section class="fuel-rates-panel" aria-labelledby="fuel-rates-title" hidden>
+        <div class="rail-heading fuel-rates-heading">
+          <span class="eyebrow">DHL SURCHARGE MANAGEMENT</span>
+          <h2 id="fuel-rates-title">Weekly fuel rates</h2>
+          <p>Set regional rates. DHL quotes always use the highest saved percentage.</p>
+        </div>
+        <form id="fuel-rates-form">
+          <label class="field-label" for="fuel-week">Effective week of</label>
+          <input id="fuel-week" class="control" type="date" required>
+          <div class="fuel-rate-grid">
+            <label class="fuel-rate-field" for="fuel-ap-eu-mena-ssa"><span>AP, EU, MENA &amp; SSA</span><span class="percent-input"><input id="fuel-ap-eu-mena-ssa" data-rate="ap_eu_mena_ssa" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+            <label class="fuel-rate-field" for="fuel-us-export"><span>US export</span><span class="percent-input"><input id="fuel-us-export" data-rate="us_export" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+            <label class="fuel-rate-field" for="fuel-us-import"><span>US import</span><span class="percent-input"><input id="fuel-us-import" data-rate="us_import" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+            <label class="fuel-rate-field" for="fuel-mx-latam"><span>MX, LATAM</span><span class="percent-input"><input id="fuel-mx-latam" data-rate="mx_latam" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+            <label class="fuel-rate-field" for="fuel-ca"><span>Canada</span><span class="percent-input"><input id="fuel-ca" data-rate="ca" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+            <label class="fuel-rate-field" for="fuel-eu"><span>EU</span><span class="percent-input"><input id="fuel-eu" data-rate="eu" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+            <label class="fuel-rate-field" for="fuel-mena"><span>MENA</span><span class="percent-input"><input id="fuel-mena" data-rate="mena" type="number" min="0" max="100" step="0.01" required><span>%</span></span></label>
+          </div>
+          <button id="save-fuel-rates" class="button button-secondary fuel-save-button" type="submit">Save weekly rates</button>
+          <div id="fuel-rates-notice" class="fuel-rates-notice" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <div class="rail-heading">
+        <span class="eyebrow">DATA SOURCE</span>
+        <h2>Monthly lanes</h2>
+        <p>Choose a saved month or add an updated workbook.</p>
+      </div>
+
+      <label class="field-label" for="month-select">Current month</label>
+      <select id="month-select" class="control" disabled>
+        <option value="">No files yet</option>
+      </select>
+      <div id="month-meta" class="month-meta" aria-live="polite">Import a workbook to create your first month.</div>
+
+      <div class="rail-rule"></div>
+      <div class="upload-heading">
+        <span class="eyebrow">MONTHLY UPDATE</span>
+        <h3>Replace or add a month</h3>
+      </div>
+      <label class="field-label" for="upload-month">File month</label>
+      <input id="upload-month" class="control" type="month" required>
+      <label class="field-label file-label" for="workbook-file">Lane workbook</label>
+      <label class="file-drop" for="workbook-file">
+        <span class="file-icon" aria-hidden="true">+</span>
+        <span id="file-name">Choose an .xlsx file</span>
+        <span class="file-hint">20 MB maximum</span>
+      </label>
+      <input id="workbook-file" class="visually-hidden" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <button id="upload-button" class="button button-secondary" type="button" disabled>
+        <span aria-hidden="true">↑</span> Import month
+      </button>
+      <p class="archive-path">Saved under <code id="archive-path">data/monthly/YYYY-MM/</code></p>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">ROUTE SEARCH</span>
+          <h1 id="page-title">Find a lane</h1>
+        </div>
+        <div id="active-month" class="month-stamp" hidden>NO MONTH SELECTED</div>
+      </div>
+
+      <section class="supply-flow" aria-label="Supply chain route flow">
+        <div class="flow-copy">
+          <span>NETWORK FLOW</span>
+          <strong>Origin to delivery</strong>
+        </div>
+        <div class="flow-track" aria-hidden="true">
+          <div class="flow-node flow-origin"><span class="warehouse-icon"></span><small>ORIGIN</small><strong id="flow-origin-code">PICKUP</strong></div>
+          <div class="flow-line"><span class="flow-package"></span></div>
+          <div class="flow-node flow-hub"><span class="warehouse-icon hub-warehouse-icon"></span><small>TRANSIT HUB</small><strong>SORTING HUB</strong></div>
+          <div class="flow-line"><span class="flow-package"></span></div>
+          <div class="flow-node flow-destination"><span class="warehouse-icon"></span><small>DESTINATION</small><strong id="flow-destination-code">DELIVERY</strong></div>
+          <span class="flow-truck" aria-hidden="true">
+            <svg class="aircraft-icon" viewBox="0 0 96 48">
+              <path class="plane-shadow" d="M92 24 55 31 39 45 32 45 36 32 14 38 10 43 5 43 6 34 1 24 6 14 5 5 10 5 14 10 36 16 32 3 39 3 55 17Z" transform="translate(0 2)"/>
+              <path class="plane-body" d="M92 24 55 31 39 45 32 45 36 32 14 38 10 43 5 43 6 34 1 24 6 14 5 5 10 5 14 10 36 16 32 3 39 3 55 17Z"/>
+              <path class="plane-wing-detail" d="m35 18 20 6-20 6M16 21l17 3-17 3"/>
+              <path class="plane-cockpit" d="m75 22 9 2-9 2z"/>
+            </svg>
+            <svg class="container-ship-icon" viewBox="0 0 128 64">
+              <path class="ship-wake" d="M2 54c7-4 14 4 21 0s14 4 21 0 14 4 21 0 14 4 21 0 14 4 21 0 14 4 19 0"/>
+              <rect class="ship-container container-coral" x="25" y="23" width="23" height="17" rx="1"/>
+              <rect class="ship-container container-gold" x="50" y="23" width="23" height="17" rx="1"/>
+              <rect class="ship-container container-teal" x="75" y="23" width="23" height="17" rx="1"/>
+              <rect class="ship-container container-blue" x="37" y="5" width="23" height="17" rx="1"/>
+              <rect class="ship-container container-violet" x="62" y="5" width="23" height="17" rx="1"/>
+              <rect class="ship-container container-orange" x="87" y="5" width="18" height="17" rx="1"/>
+              <path class="container-ribs" d="M30 25v13m5-13v13m5-13v13m15-13v13m5-13v13m5-13v13m15-13v13m5-13v13m5-13v13M42 7v13m5-13v13m5-13v13m15-13v13m5-13v13m5-13v13m15-13v13m5-13v13"/>
+              <path class="ship-hull" d="M8 41h114l-11 14H24Q14 52 8 41Z"/>
+              <path class="ship-hull-stripe" d="M17 47h101l-5 6H22Z"/>
+              <path class="ship-bridge" d="M105 24h12v17h-17V31Z"/>
+              <path class="ship-windows" d="M106 28h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"/>
+              <path class="ship-water" d="M4 59h119"/>
+            </svg>
+            <i></i><b></b><em></em><span class="truck-cargo"></span>
+          </span>
+        </div>
+      </section>
+
+      <form id="search-form" class="search-form">
+        <div id="search-mode-toggle" class="search-mode-toggle" role="group" aria-label="Lane search method" hidden>
+          <button id="route-mode-button" type="button" aria-pressed="true">ZIP / postcode search</button>
+          <button id="zone-mode-button" type="button" aria-pressed="false">Zone ID search</button>
+        </div>
+        <section id="zone-search-section" class="zone-search-section" aria-label="Zone search" hidden>
+          <div class="zone-search-heading">
+            <span class="eyebrow">ZONE ID SEARCH</span>
+            <span>Use the matching IDs from Zone Finder; country and postcode are not needed here.</span>
+          </div>
+          <div class="zone-search-fields">
+            <label for="from-zone">From Zone
+              <input id="from-zone" type="text" list="zone-code-options" autocomplete="off" spellcheck="false">
+            </label>
+            <button id="zone-search-swap" class="zone-search-swap" type="button" aria-label="Swap From and To zones" title="Swap From and To zones">⇄</button>
+            <label for="to-zone">To Zone
+              <input id="to-zone" type="text" list="zone-code-options" autocomplete="off" spellcheck="false">
+            </label>
+            <datalist id="zone-code-options"></datalist>
+            <button id="zone-search-button" class="button button-primary" type="button" disabled>Search by zone <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+        <div class="route-fields">
+          <fieldset class="location-group">
+            <legend><span class="step-number">01</span> ORIGIN</legend>
+            <div class="input-pair">
+              <label>
+                <span>Country code</span>
+                <input id="from-country" name="from_country" type="text" maxlength="2" minlength="2" list="country-options" autocomplete="country" required>
+              </label>
+              <label class="postal-field route-postal-field">
+                <span id="from-postal-label">DSV postcode</span>
+                <input id="from-postal" name="from_postal" type="text" autocomplete="postal-code" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <button id="swap-button" class="swap-button" type="button" title="Swap origin and destination" aria-label="Swap origin and destination">⇄</button>
+
+          <fieldset class="location-group">
+            <legend><span class="step-number">02</span> DESTINATION</legend>
+            <div class="input-pair">
+              <label>
+                <span>Country code</span>
+                <input id="to-country" name="to_country" type="text" maxlength="2" minlength="2" list="country-options" autocomplete="country" required>
+              </label>
+              <label class="postal-field route-postal-field">
+                <span id="to-postal-label">DSV postcode</span>
+                <input id="to-postal" name="to_postal" type="text" autocomplete="postal-code" required>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="shipment-section">
+          <div class="shipment-heading">
+            <span class="eyebrow">SHIPMENT DETAILS</span>
+            <span id="shipment-note" class="shipment-note">Enter the shipment values to calculate lane costs.</span>
+          </div>
+          <div class="shipment-fields">
+            <label id="cargo-weight-field">
+              <span>Cargo weight (KG)</span>
+              <span class="unit-input"><input id="cargo-weight" name="cargo_weight" type="number" min="0" step="any" required><span>KG</span></span>
+            </label>
+              <label class="dsv-only" id="loading-meter-field">
+                <span>Loading meters (DSV)</span>
+              <span class="unit-input"><input id="loading-meter" name="loading_meter" type="number" min="0" step="any" required><span>LDM</span></span>
+            </label>
+            <label id="volumetric-weight-field">
+              <span>Volumetric weight (m³)</span>
+              <span class="unit-input"><input id="volumetric-weight" name="volumetric_weight" type="number" min="0" step="any" required><span>M³</span></span>
+            </label>
+          </div>
+          <label class="tnt-service-field country-service-only" for="tnt-service">
+            <span>Service type</span>
+            <select id="tnt-service" class="control">
+              <option value="Cost Sensitive">Cost Sensitive</option>
+              <option value="Time Sensitive">Time Sensitive</option>
+            </select>
+          </label>
+          <label id="maersk-equipment-field" class="maersk-ocean-field" hidden>
+            <span>FCL equipment type</span>
+            <select id="maersk-equipment" class="control" disabled>
+              <option value="20OT">20OT</option>
+              <option value="20DC">20DC</option>
+              <option value="20FR">20FR</option>
+              <option value="20HC">20HC</option>
+              <option value="40DC">40DC</option>
+              <option value="40OT">40OT</option>
+              <option value="40HC" selected>40HC</option>
+              <option value="40FR">40FR</option>
+              <option value="45HC">45HC</option>
+            </select>
+          </label>
+        </div>
+        <datalist id="country-options"></datalist>
+        <div id="search-actions" class="search-actions">
+          <label class="check-control dsv-only" id="inactive-control"><input id="include-inactive" type="checkbox"><span class="check-box" aria-hidden="true"></span> Include inactive lanes</label>
+          <button id="search-button" class="button button-primary" type="submit" disabled>Calculate cost <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+
+      <section class="results-section" aria-labelledby="results-title">
+        <div class="results-header">
+          <div>
+            <span class="eyebrow">MATCHED ROUTES</span>
+            <h2 id="results-title">Lane results</h2>
+          </div>
+          <div class="results-header-actions">
+            <span id="result-count" class="result-count"></span>
+          </div>
+        </div>
+        <div id="calculation-progress" class="calculation-progress" role="status" aria-live="polite" hidden></div>
+        <div id="results" class="results-body" aria-live="polite">
+          <div class="empty-state">
+            <span class="empty-mark" aria-hidden="true">↗</span>
+            <p>Import a monthly workbook to start searching.</p>
+          </div>
+        </div>
+      </section>
+      <footer class="page-footer">Lane files remain on this computer. A new upload replaces only the selected month.</footer>
+    </main>
+  </div>
+</body>
+</html>
